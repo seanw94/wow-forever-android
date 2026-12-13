@@ -208,6 +208,15 @@ public abstract class GPUInformation {
     }
 
 
+    /**
+     * Snapdragon G2 Gen 2's GPU (Retroid Pocket G2). Its blob driver reports the renderer as
+     * "Adreno (TM) 22" (marketed as Adreno A22); KGSL chip id 0x43030b00, which Mesa maps to FD735.
+     */
+    public static boolean isAdrenoA22(Context context) {
+        String r = getRenderer(context).toLowerCase(Locale.ENGLISH);
+        return r.contains("adreno") && r.matches(".*\\ba?22\\b.*");
+    }
+
     public static boolean isAdrenoGPU(Context context) {
         return getRenderer(null, context).toLowerCase().contains("adreno");
     }

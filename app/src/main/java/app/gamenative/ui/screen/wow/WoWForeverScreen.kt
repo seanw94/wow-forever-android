@@ -1219,6 +1219,10 @@ private data class GpuProfile(val driver: String, val tuDebug: String, val scree
             // Defaults to 900p: phones like the Galaxy S24 Ultra have no fan and throttle at 1080p.
             isAdreno750Device(context) ->
                 GpuProfile(DEFAULT_DRIVER, "noconform", "1600x900", "Adreno 750", "Snapdragon 8 Gen 3 / Adreno 750")
+            // Retroid Pocket G2: the A22's chip id is Mesa's FD735, a smaller GPU than the 740 (about 80% of an
+            // 8 Gen 2 in benchmarks), so it starts at 720p. Same driver and flags as the 740.
+            isAdreno22Device(context) ->
+                GpuProfile(DEFAULT_DRIVER, "noconform", "1280x720", "Adreno A22", "Snapdragon G2 Gen 2 / Adreno A22")
             else ->
                 GpuProfile(DEFAULT_DRIVER, "noconform", "1920x1080", "Adreno 740", "Snapdragon 8 Series / Adreno 740")
         }
@@ -1226,6 +1230,11 @@ private data class GpuProfile(val driver: String, val tuDebug: String, val scree
         private fun isAdreno750Device(context: Context): Boolean {
             if (GPUInformation.isAdreno750(context)) return true
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SM8650", ignoreCase = true)
+        }
+
+        private fun isAdreno22Device(context: Context): Boolean {
+            if (GPUInformation.isAdrenoA22(context)) return true
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MODEL.contains("SG6275", ignoreCase = true)
         }
 
         private fun isAdreno8xxDevice(context: Context): Boolean {
