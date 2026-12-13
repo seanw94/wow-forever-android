@@ -45,10 +45,12 @@ internal fun BattleNetWebDialog(
     onTicket: (ByteArray) -> Unit,
     onCancel: () -> Unit,
     onError: (String) -> Unit,
+    onTrace: (String) -> Unit = {},
 ) {
     val ticketCallback by rememberUpdatedState(onTicket)
     val cancelCallback by rememberUpdatedState(onCancel)
     val errorCallback by rememberUpdatedState(onError)
+    val traceCallback by rememberUpdatedState(onTrace)
     val completed = remember(url) { AtomicBoolean(false) }
     if (!BrowserAuthUrl.isInitialUrl(url)) {
         LaunchedEffect(url) {
@@ -60,7 +62,7 @@ internal fun BattleNetWebDialog(
     val context = LocalContext.current
     var origin by remember(url) { mutableStateOf(BrowserAuthUrl.displayOrigin(url) ?: "Battle.net") }
     val webView = remember(url) {
-        WebView(context).apply {
+        WebView(context).apply webViewApply@{
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -77,7 +79,20 @@ internal fun BattleNetWebDialog(
                 @Suppress("DEPRECATION")
                 saveFormData = false
             }
+            // Battle.net's sign-in hops between its own hosts; let this page keep all of its cookies so a
+            // redirect never comes back without the session it just set (net::ERR_TOO_MANY_REDIRECTS otherwise).
+            android.webkit.CookieManager.getInstance().apply {
+                setAcceptCookie(true)
+                setAcceptThirdPartyCookies(this@webViewApply, true)
+            }
             webViewClient = object : WebViewClient() {
+                private var traced = 0
+
+                /** Host and coarse path only, capped per page: enough to see a redirect loop, never a credential. */
+                private fun trace(address: String, how: String) {
+                    if (traced++ < 80) traceCallback("$how ${BrowserAuthUrl.traceLabel(address)}")
+                }
+
                 private fun fail(view: WebView, message: String) {
                     view.stopLoading()
                     if (completed.compareAndSet(false, true)) errorCallback(message)
@@ -104,10 +119,12 @@ internal fun BattleNetWebDialog(
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     if (!request.isForMainFrame) return !request.url.scheme.equals("https", ignoreCase = true)
+                    trace(request.url.toString(), if (request.isRedirect) "redirect" else "navigate")
                     return navigate(view, request.url.toString())
                 }
 
                 override fun onPageStarted(view: WebView, address: String, favicon: Bitmap?) {
+                    trace(address, "started")
                     // Covers navigations for which WebView does not invoke shouldOverrideUrlLoading (e.g. POST).
                     navigate(view, address)
                 }

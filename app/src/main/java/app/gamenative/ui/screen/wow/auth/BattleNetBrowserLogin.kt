@@ -249,6 +249,11 @@ internal object BattleNetBrowserLogin {
     }
 
     @Synchronized
+    /** Records one main-frame navigation of the sign-in page, already reduced by [BrowserAuthUrl.traceLabel]. */
+    fun webTrace(browser: Ui.Browser, label: String) {
+        if (mutableUi.value === browser) active?.let { diag(it, "page: $label") }
+    }
+
     fun webError(browser: Ui.Browser, message: String) {
         if (mutableUi.value === browser) active?.let {
             // The page's messages carry an error code or name, never a URL, so they are safe to keep for bug reports.
@@ -325,6 +330,7 @@ internal fun BattleNetBrowserLoginHost() {
             onTicket = { BattleNetBrowserLogin.submit(current, it) },
             onCancel = { BattleNetBrowserLogin.abort(current) },
             onError = { BattleNetBrowserLogin.webError(current, it) },
+            onTrace = { BattleNetBrowserLogin.webTrace(current, it) },
         )
         else -> AlertDialog(
             onDismissRequest = { BattleNetBrowserLogin.abort(current) },

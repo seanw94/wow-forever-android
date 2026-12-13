@@ -43,6 +43,21 @@ internal object BrowserAuthUrl {
         return decoded.toByteArray(StandardCharsets.US_ASCII)
     }
 
+    /**
+     * A log label for a sign-in navigation: the scheme and host, and path segments that are plain short words. Other
+     * segments become '*', and the query and fragment are dropped, since they can carry tickets and credentials.
+     */
+    fun traceLabel(value: String): String {
+        val uri = parse(value) ?: return "<unparsable>"
+        if (uri.scheme.equals("http", ignoreCase = true) && uri.host.equals("localhost", ignoreCase = true)) return "http://localhost (callback)"
+        val path = (uri.rawPath ?: "").split('/').joinToString("/") { segment ->
+            if (segment.length <= 24 && segment.all { it.isLetter() || it == '-' || it == '_' || it == '.' }) segment else "*"
+        }
+        val query = if (uri.rawQuery != null) " ?" + uri.rawQuery.split('&').map { it.substringBefore('=') }
+            .filter { it.length <= 24 && it.all { c -> c.isLetterOrDigit() || c == '_' } }.joinToString(",") else ""
+        return "${uri.scheme}://${uri.host}$path$query"
+    }
+
     /** The dialog shows the site's origin only. The path and query can contain sign-in credentials. */
     fun displayOrigin(value: String): String? = httpsHost(value)?.let { "https://$it" }
 
