@@ -47,6 +47,22 @@ public class ExternalController {
     public final GamepadState state = new GamepadState();
     private boolean processTriggerButtonOnMotionEvent = true;
 
+    /**
+     * Swaps A with B and X with Y for every physical controller, so handhelds with Nintendo-style labels
+     * (A right, B bottom, X top, Y left) send the button that sits in the same place on an Xbox pad.
+     */
+    public static volatile boolean swapFaceButtons = false;
+
+    static int swapFaceButton(int buttonIdx) {
+        switch (buttonIdx) {
+            case IDX_BUTTON_A: return IDX_BUTTON_B;
+            case IDX_BUTTON_B: return IDX_BUTTON_A;
+            case IDX_BUTTON_X: return IDX_BUTTON_Y;
+            case IDX_BUTTON_Y: return IDX_BUTTON_X;
+            default: return buttonIdx;
+        }
+    }
+
     public String getName() {
         return this.name;
     }
@@ -272,6 +288,7 @@ public class ExternalController {
         boolean pressed = event.getAction() == KeyEvent.ACTION_DOWN;
         int keyCode = JoyConSupport.remapKeyCode(event.getDevice(), event);
         int buttonIdx = getButtonIdxByKeyCode(keyCode);
+        if (swapFaceButtons) buttonIdx = swapFaceButton(buttonIdx);
         if (buttonIdx != -1) {
             if (buttonIdx == IDX_BUTTON_L2) {
                 if (triggerType == TRIGGER_IS_BUTTON || JoyConSupport.isJoyCon(event.getDevice())) {

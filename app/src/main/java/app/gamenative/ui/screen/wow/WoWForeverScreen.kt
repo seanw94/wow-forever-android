@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -106,6 +107,7 @@ fun WoWForeverScreen(
     var launchJob by remember { mutableStateOf<Job?>(null) }
     var hasSavedLogin by remember { mutableStateOf(BattleNetSignIn.load(context) != null) }
     var browserLogin by remember { mutableStateOf(BattleNetBrowserLogin.enabled(context)) }
+    var faceButtonsSwapped by remember { mutableStateOf(FaceButtonLayout.swapped(context)) }
     var region by remember(gamePath, files) { mutableStateOf(GameRegion.current(context, gamePath)) }
     var resolution by remember { mutableStateOf(RenderResolution.current(context, gpu.screenSize)) }
     var showLoginDialog by remember { mutableStateOf(false) }
@@ -226,6 +228,7 @@ fun WoWForeverScreen(
                     }
                 }
                 statusText = "Booting into World of Warcraft..."
+                FaceButtonLayout.apply(context)
                 onLaunch(containerId)
             } catch (e: CancellationException) {
                 throw e
@@ -714,6 +717,13 @@ fun WoWForeverScreen(
                             icon = Icons.Default.Key,
                         ) {
                             showLoginDialog = true
+                        }
+                        LinkButton(
+                            text = if (faceButtonsSwapped) "Face buttons: by position" else "Face buttons: by label",
+                            icon = Icons.Default.SportsEsports,
+                        ) {
+                            faceButtonsSwapped = !faceButtonsSwapped
+                            FaceButtonLayout.setSwapped(context, faceButtonsSwapped)
                         }
                         LinkButton(
                             text = if (browserLogin) "Browser login: On (experimental)" else "Browser login: Off",
